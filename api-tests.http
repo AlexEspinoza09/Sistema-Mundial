@@ -1,0 +1,184 @@
+###############################################################
+#  Pruebas de la API Mundial - REST Client (VS Code)
+#
+#  Requisitos:
+#   1. Instala la extension "REST Client" (humao.rest-client).
+#   2. Levanta el servidor:  npm run dev   (http://localhost:3000)
+#   3. (si hace falta) siembra datos:  npm run seed
+#
+#  Uso: pulsa el enlace "Send Request" que aparece encima de cada
+#  peticion. Ejecuta primero "Login ADMIN": su token se reutiliza
+#  automaticamente en las demas peticiones via {{loginAdmin.response.body.token}}.
+###############################################################
+
+@baseUrl = http://localhost:3000
+@adminEmail = admin@mundial.com
+@adminPass = Admin1234
+@consultaEmail = consulta@mundial.com
+@consultaPass = Consulta1234
+
+### ============ AUTH ============
+
+# @name loginAdmin
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{ "email": "{{adminEmail}}", "password": "{{adminPass}}" }
+
+###
+@admin = {{loginAdmin.response.body.token}}
+
+# @name loginConsulta
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{ "email": "{{consultaEmail}}", "password": "{{consultaPass}}" }
+
+###
+@consulta = {{loginConsulta.response.body.token}}
+
+### Registrar un usuario nuevo (queda con rol CONSULTA)
+POST {{baseUrl}}/api/auth/register
+Content-Type: application/json
+
+{ "nombre": "Nuevo Usuario", "email": "nuevo@correo.com", "password": "password123" }
+
+### Usuario autenticado (ADMIN)
+GET {{baseUrl}}/api/auth/me
+Authorization: Bearer {{admin}}
+
+### Logout (invalida el token actual)
+POST {{baseUrl}}/api/auth/logout
+Authorization: Bearer {{admin}}
+
+
+### ============ SELECCIONES ============
+
+### Listar selecciones
+GET {{baseUrl}}/api/selecciones
+Authorization: Bearer {{admin}}
+
+### Obtener seleccion por id
+GET {{baseUrl}}/api/selecciones/1
+Authorization: Bearer {{admin}}
+
+### Crear seleccion (ADMIN) -> 201
+# @name crearSeleccion
+POST {{baseUrl}}/api/selecciones
+Authorization: Bearer {{admin}}
+Content-Type: application/json
+
+{ "nombre": "Croacia", "continente": "Europa", "grupo": "C", "ranking_fifa": 8, "entrenador": "Zlatko Dalic" }
+
+###
+@selId = {{crearSeleccion.response.body.seleccion.id}}
+
+### Crear como CONSULTA -> 403 (prueba de rol)
+POST {{baseUrl}}/api/selecciones
+Authorization: Bearer {{consulta}}
+Content-Type: application/json
+
+{ "nombre": "Hackeo", "continente": "Europa", "grupo": "Z", "ranking_fifa": 99 }
+
+### Crear con ranking no numerico -> 400 (validacion)
+POST {{baseUrl}}/api/selecciones
+Authorization: Bearer {{admin}}
+Content-Type: application/json
+
+{ "nombre": "Test", "continente": "Europa", "grupo": "C", "ranking_fifa": "uno" }
+
+### Actualizar seleccion (ADMIN)
+PUT {{baseUrl}}/api/selecciones/{{selId}}
+Authorization: Bearer {{admin}}
+Content-Type: application/json
+
+{ "ranking_fifa": 6, "entrenador": "Entrenador Actualizado" }
+
+### Eliminar seleccion (ADMIN) -> 204
+DELETE {{baseUrl}}/api/selecciones/{{selId}}
+Authorization: Bearer {{admin}}
+
+
+### ============ PARTIDOS ============
+
+### Listar partidos
+GET {{baseUrl}}/api/partidos
+Authorization: Bearer {{admin}}
+
+### Partidos por fase
+GET {{baseUrl}}/api/partidos/fase/GRUPOS
+Authorization: Bearer {{admin}}
+
+### Crear partido (ADMIN) -> 201
+# @name crearPartido
+POST {{baseUrl}}/api/partidos
+Authorization: Bearer {{admin}}
+Content-Type: application/json
+
+{
+  "seleccion_local_id": 1,
+  "seleccion_visitante_id": 2,
+  "fecha": "2026-06-18T20:00:00Z",
+  "estadio": "Estadio Azteca",
+  "fase": "GRUPOS"
+}
+
+###
+@partidoId = {{crearPartido.response.body.partido.id}}
+
+### Regla: una seleccion no puede jugar contra si misma -> 400
+POST {{baseUrl}}/api/partidos
+Authorization: Bearer {{admin}}
+Content-Type: application/json
+
+{ "seleccion_local_id": 1, "seleccion_visitante_id": 1, "fecha": "2026-06-18", "fase": "GRUPOS" }
+
+### Registrar resultado -> 200 (estado pasa a FINALIZADO)
+PUT {{baseUrl}}/api/partidos/{{partidoId}}/resultado
+Authorization: Bearer {{admin}}
+Content-Type: application/json
+
+{ "goles_local": 3, "goles_visitante": 1 }
+
+### Resultado con goles negativos -> 400
+PUT {{baseUrl}}/api/partidos/{{partidoId}}/resultado
+Authorization: Bearer {{admin}}
+Content-Type: application/json
+
+{ "goles_local": -1, "goles_visitante": 0 }
+
+### Actualizar partido (ADMIN)
+PUT {{baseUrl}}/api/partidos/{{partidoId}}
+Authorization: Bearer {{admin}}
+Content-Type: application/json
+
+{ "estado": "EN_JUEGO", "estadio": "Estadio Actualizado" }
+
+### Eliminar partido (ADMIN) -> 204
+DELETE {{baseUrl}}/api/partidos/{{partidoId}}
+Authorization: Bearer {{admin}}
+
+
+### ============ TABLA DE POSICIONES ============
+
+### Tabla del grupo A
+GET {{baseUrl}}/api/grupos/A/tabla
+Authorization: Bearer {{admin}}
+
+### Tabla del grupo B
+GET {{baseUrl}}/api/grupos/B/tabla
+Authorization: Bearer {{admin}}
+
+### Grupo inexistente -> 404
+GET {{baseUrl}}/api/grupos/ZZZ/tabla
+Authorization: Bearer {{admin}}
+
+
+### ============ PRUEBAS DE AUTORIZACION ============
+
+### Sin token -> 401
+GET {{baseUrl}}/api/selecciones
+
+### Token invalido -> 401
+GET {{baseUrl}}/api/auth/me
+Authorization: Bearer token.falso.aqui

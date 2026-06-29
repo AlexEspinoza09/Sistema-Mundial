@@ -1,0 +1,286 @@
+{
+  "info": {
+    "_postman_id": "b7e1a2c3-mund-4dia-l000-postmancollect1",
+    "name": "API Mundial de Futbol",
+    "description": "Coleccion de pruebas para la API REST del Mundial (Next.js + SQLite + JWT).\n\nFlujo recomendado:\n1. Ejecuta 'Auth > Login (ADMIN)'. El token se guarda automaticamente en la variable de coleccion {{token}} y lo usan el resto de peticiones.\n2. Usa los endpoints de Selecciones / Partidos / Tabla.\n3. Para probar el rol CONSULTA (403), ejecuta 'Auth > Login (CONSULTA)' y luego intenta un POST/PUT/DELETE.\n\nVariables: baseUrl, token, seleccionId, partidoId, grupo, fase.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [{ "key": "token", "value": "{{token}}", "type": "string" }]
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:3000" },
+    { "key": "token", "value": "" },
+    { "key": "seleccionId", "value": "1" },
+    { "key": "partidoId", "value": "1" },
+    { "key": "grupo", "value": "A" },
+    { "key": "fase", "value": "GRUPOS" }
+  ],
+  "item": [
+    {
+      "name": "Auth",
+      "item": [
+        {
+          "name": "Register (publico)",
+          "request": {
+            "method": "POST",
+            "auth": { "type": "noauth" },
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Nuevo Usuario\",\n  \"email\": \"nuevo@mundial.com\",\n  \"password\": \"password123\"\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/api/auth/register", "host": ["{{baseUrl}}"], "path": ["api", "auth", "register"] },
+            "description": "Crea un usuario con rol CONSULTA (el registro publico nunca crea ADMIN)."
+          }
+        },
+        {
+          "name": "Login (ADMIN)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "if (json.token) {",
+                  "  pm.collectionVariables.set('token', json.token);",
+                  "  console.log('Token ADMIN guardado en {{token}}');",
+                  "}",
+                  "pm.test('login 200', () => pm.response.code === 200);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "auth": { "type": "noauth" },
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"admin@mundial.com\",\n  \"password\": \"Admin1234\"\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/api/auth/login", "host": ["{{baseUrl}}"], "path": ["api", "auth", "login"] },
+            "description": "Inicia sesion como ADMIN y guarda el token automaticamente."
+          }
+        },
+        {
+          "name": "Login (CONSULTA)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "if (json.token) {",
+                  "  pm.collectionVariables.set('token', json.token);",
+                  "  console.log('Token CONSULTA guardado en {{token}}');",
+                  "}",
+                  "pm.test('login 200', () => pm.response.code === 200);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "auth": { "type": "noauth" },
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"consulta@mundial.com\",\n  \"password\": \"Consulta1234\"\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/api/auth/login", "host": ["{{baseUrl}}"], "path": ["api", "auth", "login"] },
+            "description": "Inicia sesion como CONSULTA. Usalo para comprobar el 403 en operaciones de escritura."
+          }
+        },
+        {
+          "name": "Me",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{baseUrl}}/api/auth/me", "host": ["{{baseUrl}}"], "path": ["api", "auth", "me"] },
+            "description": "Devuelve el usuario autenticado segun el token."
+          }
+        },
+        {
+          "name": "Logout",
+          "request": {
+            "method": "POST",
+            "url": { "raw": "{{baseUrl}}/api/auth/logout", "host": ["{{baseUrl}}"], "path": ["api", "auth", "logout"] },
+            "description": "Invalida el token actual (denylist). Tras esto, el token deja de funcionar."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Selecciones",
+      "item": [
+        {
+          "name": "Listar",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{baseUrl}}/api/selecciones", "host": ["{{baseUrl}}"], "path": ["api", "selecciones"] }
+          }
+        },
+        {
+          "name": "Obtener por id",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{baseUrl}}/api/selecciones/{{seleccionId}}", "host": ["{{baseUrl}}"], "path": ["api", "selecciones", "{{seleccionId}}"] }
+          }
+        },
+        {
+          "name": "Crear (ADMIN)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "if (json.seleccion && json.seleccion.id) {",
+                  "  pm.collectionVariables.set('seleccionId', json.seleccion.id);",
+                  "}",
+                  "pm.test('creada 201', () => pm.response.code === 201);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nombre\": \"Croacia\",\n  \"continente\": \"Europa\",\n  \"grupo\": \"C\",\n  \"ranking_fifa\": 8,\n  \"entrenador\": \"Zlatko Dalic\"\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/api/selecciones", "host": ["{{baseUrl}}"], "path": ["api", "selecciones"] },
+            "description": "Crea una seleccion (requiere ADMIN). Guarda el id en {{seleccionId}}."
+          }
+        },
+        {
+          "name": "Actualizar (ADMIN)",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"ranking_fifa\": 6,\n  \"entrenador\": \"Nuevo Entrenador\"\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/api/selecciones/{{seleccionId}}", "host": ["{{baseUrl}}"], "path": ["api", "selecciones", "{{seleccionId}}"] },
+            "description": "Actualizacion parcial (requiere ADMIN)."
+          }
+        },
+        {
+          "name": "Eliminar (ADMIN)",
+          "request": {
+            "method": "DELETE",
+            "url": { "raw": "{{baseUrl}}/api/selecciones/{{seleccionId}}", "host": ["{{baseUrl}}"], "path": ["api", "selecciones", "{{seleccionId}}"] },
+            "description": "Elimina una seleccion (requiere ADMIN). 409 si tiene partidos asociados."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Partidos",
+      "item": [
+        {
+          "name": "Listar",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{baseUrl}}/api/partidos", "host": ["{{baseUrl}}"], "path": ["api", "partidos"] }
+          }
+        },
+        {
+          "name": "Obtener por id",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{baseUrl}}/api/partidos/{{partidoId}}", "host": ["{{baseUrl}}"], "path": ["api", "partidos", "{{partidoId}}"] }
+          }
+        },
+        {
+          "name": "Por fase",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{baseUrl}}/api/partidos/fase/{{fase}}", "host": ["{{baseUrl}}"], "path": ["api", "partidos", "fase", "{{fase}}"] },
+            "description": "Fases validas: GRUPOS, OCTAVOS, CUARTOS, SEMIFINAL, FINAL."
+          }
+        },
+        {
+          "name": "Crear (ADMIN)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const json = pm.response.json();",
+                  "if (json.partido && json.partido.id) {",
+                  "  pm.collectionVariables.set('partidoId', json.partido.id);",
+                  "}",
+                  "pm.test('creado 201', () => pm.response.code === 201);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"seleccion_local_id\": 1,\n  \"seleccion_visitante_id\": 2,\n  \"fecha\": \"2026-06-18T20:00:00Z\",\n  \"estadio\": \"Estadio Azteca\",\n  \"fase\": \"GRUPOS\"\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/api/partidos", "host": ["{{baseUrl}}"], "path": ["api", "partidos"] },
+            "description": "Crea un partido (requiere ADMIN). Guarda el id en {{partidoId}}.\nReglas: las selecciones deben existir y no pueden ser la misma."
+          }
+        },
+        {
+          "name": "Actualizar (ADMIN)",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"estado\": \"EN_JUEGO\",\n  \"estadio\": \"Estadio Actualizado\"\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/api/partidos/{{partidoId}}", "host": ["{{baseUrl}}"], "path": ["api", "partidos", "{{partidoId}}"] },
+            "description": "Actualizacion parcial del partido (requiere ADMIN)."
+          }
+        },
+        {
+          "name": "Registrar resultado (ADMIN)",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"goles_local\": 3,\n  \"goles_visitante\": 1\n}"
+            },
+            "url": { "raw": "{{baseUrl}}/api/partidos/{{partidoId}}/resultado", "host": ["{{baseUrl}}"], "path": ["api", "partidos", "{{partidoId}}", "resultado"] },
+            "description": "Registra el marcador. El estado cambia automaticamente a FINALIZADO. Goles >= 0."
+          }
+        },
+        {
+          "name": "Eliminar (ADMIN)",
+          "request": {
+            "method": "DELETE",
+            "url": { "raw": "{{baseUrl}}/api/partidos/{{partidoId}}", "host": ["{{baseUrl}}"], "path": ["api", "partidos", "{{partidoId}}"] }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Tabla de posiciones",
+      "item": [
+        {
+          "name": "Tabla por grupo",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{baseUrl}}/api/grupos/{{grupo}}/tabla", "host": ["{{baseUrl}}"], "path": ["api", "grupos", "{{grupo}}", "tabla"] },
+            "description": "Calcula PJ, PG, PE, PP, GF, GC, DG y PTS del grupo (partidos GRUPOS finalizados).\nOrden: PTS -> DG -> GF."
+          }
+        }
+      ]
+    }
+  ]
+}
