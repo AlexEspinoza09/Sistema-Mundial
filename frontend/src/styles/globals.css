@@ -1,0 +1,118 @@
+@import "tailwindcss";
+
+/* Fuentes del diseno (self-hosted, sin dependencia de Google Fonts en runtime) */
+@import "@fontsource/anton/400.css";
+@import "@fontsource-variable/inter";
+@import "@fontsource-variable/jetbrains-mono";
+@import "@fontsource-variable/instrument-sans";
+
+/* =============================================================
+   Tokens - "Futbol web" (Figma p6lkmdas)
+   Los valores son los medidos en el archivo, no aproximaciones:
+   los grises se declaran explicitos en vez de heredar la paleta
+   por defecto de Tailwind v4 (que usa OKLCH y difiere levemente).
+   ============================================================= */
+@theme {
+  /* ---- Marca ---- */
+  --color-brick: #812313; /* primario: botones, acentos, fila clasificada */
+  --color-brick-hover: #9a2a17; /* derivado para :hover */
+  --color-brick-hero: #411b15; /* arranque del degradado en heroes */
+  --color-brick-deep: #471d17; /* arranque del degradado en Partidos */
+
+  /* ---- Lienzo oscuro (Selecciones, Partidos, Posiciones, modales) ---- */
+  --color-ink: #0a0a0a; /* fondo base */
+  --color-elev: #1a1a1a; /* superficie elevada: celda PTS, tarjetas */
+  --color-line: #2a2a2a; /* separadores sobre oscuro */
+
+  /* ---- Lienzo claro (Login, Resumen) ----
+     Resumen es la unica pantalla del panel con tema claro; asi lo define el
+     Figma (nodo 15:1971: Inter Black 120px en negro sobre blanco). */
+  --color-paper: #f9fafb; /* panel del formulario de login */
+  --color-paper-alt: #f3f4f6;
+  --color-panel: #f9f9f9; /* fondo de las tarjetas del bento */
+  --color-warm-muted: #4c4546; /* texto secundario sobre claro */
+  --color-hairline-warm: #d1d1d1; /* separadores de fila sobre claro */
+
+  /* ---- Texto y trazos ---- */
+  --color-ink-strong: #1e293b; /* texto principal sobre claro */
+  --color-hairline: #e5e7eb; /* bordes sobre claro */
+  --color-soft: #d1d5db; /* bordes de input, texto secundario claro */
+  --color-muted: #9ca3af; /* texto atenuado sobre oscuro */
+  --color-muted-alt: #6b7280;
+  --color-faint: #4b5563; /* bordes sutiles sobre oscuro */
+  --color-slate-cell: #374151; /* fondo de la bandera */
+
+  /* ---- Dialogos ----
+     El archivo de Figma usa en los cuatro modales (nodos 70:7940 y 73:8807)
+     una paleta calida distinta de la del resto de pantallas. Se centraliza
+     aqui para poder unificarla o afinarla en un solo sitio. */
+  --color-dialog: #131313; /* fondo del dialogo */
+  --color-dialog-field: #201f1f; /* fondo de inputs y selects */
+  --color-dialog-line: #564240; /* bordes y separadores */
+  --color-dialog-accent: #8b322c; /* pastilla activa y boton primario */
+  --color-dialog-accent-hover: #a33c35;
+  --color-dialog-text: #e5e2e1; /* blanco calido */
+  --color-dialog-label: #dcc0bd; /* etiquetas de campo */
+
+  /* ---- Tipografia ---- */
+  --font-display: "Anton", "Arial Narrow", sans-serif;
+  --font-sans: "Inter Variable", system-ui, -apple-system, sans-serif;
+  --font-hero: "Instrument Sans Variable", "Inter Variable", sans-serif;
+  --font-mono: "JetBrains Mono Variable", ui-monospace, monospace;
+
+  /* ---- Ancho del contenedor (retícula medida: 1232px + 24px de gutter) ---- */
+  --spacing-gutter: 24px;
+}
+
+/* Entrada de modales y toasts */
+@keyframes modal-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.985);
+  }
+}
+
+@layer base {
+  html {
+    color-scheme: dark;
+  }
+
+  body {
+    background-color: var(--color-ink);
+    color: #ffffff;
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* Los titulares del diseno son Anton en mayusculas y muy apretados */
+  .font-display {
+    letter-spacing: -0.01em;
+    text-transform: uppercase;
+  }
+
+  /* Cifras alineadas en tablas y marcadores */
+  .tabular {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-brick);
+    outline-offset: 2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}
+
+@utility container-app {
+  width: min(1280px, 100% - 2 * var(--spacing-gutter));
+  margin-inline: auto;
+}

@@ -1,0 +1,12 @@
+node_modules
+dist
+dist-ssr
+*.local
+.env
+.env.*
+!.env.example
+.vite
+
+# Generado por scripts/sync-flags.mjs a partir de src/data/paises.json
+public/flags
+
